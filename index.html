@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026年 配信記録まとめ・分析</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f43f5e;
+      --ok: #22c55e;
+      --warn: #fbbf24;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1140px; margin: 0 auto; padding: 24px 16px 64px; }
+    header { margin-bottom: 20px; }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin: 0; }
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin: 20px 0 28px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.85rem; }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; margin: 4px 0; color: var(--accent); }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); }
+    h2 {
+      font-size: 1.18rem;
+      margin: 32px 0 12px;
+      border-left: 4px solid var(--accent);
+      padding-left: 10px;
+    }
+    .grid-charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .chart-box { position: relative; height: 270px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    td.wrap { white-space: normal; min-width: 170px; }
+    th { background: #0b1220; color: var(--muted); position: sticky; top: 0; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge-ng { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+    .badge-long { background: rgba(251, 191, 36, 0.2); color: #fcd34d; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    input, select {
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .game-item {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .game-name { font-size: 0.88rem; font-weight: 600; }
+    .game-meta { font-size: 0.78rem; color: var(--muted); }
+    footer { margin-top: 40px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>2026年 配信記録まとめ・分析</h1>
+      <p class="subtitle">対象：2026/1/5〜12/16 ／ 本人枠（自）は再起動・日またぎ・耐久を合算して1回カウント（長時間配信＝12時間以上を別カテゴリ化）</p>
+    </header>
+
+    <section class="grid-kpi" id="kpi-grid"></section>
+
+    <h2>月別 配信回数 ＆ 合計いいね推移</h2>
+    <div class="grid-charts">
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:8px;">月別 配信回数（自）</div>
+        <div class="chart-box"><canvas id="monthCountChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:8px;">月別 合計いいね（自・合算）</div>
+        <div class="chart-box"><canvas id="monthLikeChart"></canvas></div>
+      </div>
+    </div>
+
+    <h2>カテゴリ内訳（長時間配信分離） ＆ チャレンジ勝敗</h2>
+    <div class="grid-charts">
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:8px;">カテゴリ別 配信回数</div>
+        <div class="chart-box"><canvas id="categoryChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:8px;">チャレンジ勝敗（◯ / ×）</div>
+        <div class="chart-box"><canvas id="challengeChart"></canvas></div>
+      </div>
+    </div>
+
+    <h2>長時間配信一覧（12時間以上・合算）</h2>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr><th>日付</th><th>区分</th><th>結果</th><th>ゲーム・内容</th><th>合算時間</th><th>いいね</th><th>備考</th></tr>
+        </thead>
+        <tbody id="long-body"></tbody>
+      </table>
+    </div>
+
+    <h2>やったゲーム一覧（登場回数順）</h2>
+    <div class="card">
+      <div class="controls">
+        <input type="text" id="gameSearch" placeholder="ゲーム名で絞り込み..." style="flex:1; min-width:220px;" />
+      </div>
+      <div class="game-grid" id="game-grid"></div>
+    </div>
+
+    <h2>外部企画・ゲスト出演一覧（他）</h2>
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr><th>日付</th><th>媒体</th><th>内容</th><th>結果</th><th>備考</th></tr>
+        </thead>
+        <tbody id="external-body"></tbody>
+      </table>
+    </div>
+
+    <h2>全配信一覧（検索・絞り込み）</h2>
+    <div class="card">
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="ゲーム名・内容・備考で検索..." style="flex:1; min-width:200px;" />
+        <select id="categoryFilter">
+          <option value="all">すべてのカテゴリ</option>
+          <option value="長時間配信">長時間配信（12h+）</option>
+          <option value="チャレンジ系">チャレンジ系（ペヤ/ブルダック/18禁/コーラ）</option>
+          <option value="ゲーム配信">ゲーム配信</option>
+          <option value="雑談配信">雑談配信</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <div class="table-wrap" style="max-height:520px; overflow-y:auto;">
+        <table>
+          <thead>
+            <tr><th>日付</th><th>カテゴリ</th><th>内容</th><th>結果</th><th>ゲーム</th><th>いいね</th><th>時間</th><th>備考</th></tr>
+          </thead>
+          <tbody id="archive-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>集計基準：自枠合算（再起動・50時間耐久は1回） ／ 他枠は別掲</footer>
+  </div>
+
+  <script>
+    // 元データ（貼り付け記録ベース・自枠は配信No/連続枠で合算）
+    const rawRows = [
+      ["2026/1/5","1","自","TikTok","徒歩企画前告知配信","-","-","1:06",5136,""],
+      ["2026/1/6","-","他","YouTube","横浜市区役所徒歩企画","-","-","0:00",0,""],
+      ["2026/1/7","-","他","YouTube","横浜市区役所徒歩企画","-","-","0:00",0,""],
+      ["2026/1/10","2","自","TikTok","ペヤチャレ","×","ロックマンX5（2026秒以内にコロニー破壊）","2:30",1531,"前日に配信予定日を1/9から1/10に変更"],
+      ["2026/1/14","3","自","TikTok","ブルダックチャレ","×","ロックマンX8（80分以内にクリア）","2:26",82819,"再起動分合算（1/12→1/14変更・通信環境悪化）"],
+      ["2026/1/19","4","自","TikTok","ゲーム配信","-","ソニック・ザ・ヘッジホッグ2","2:58",1228,"風邪気味配信。木曜か日曜にやると言っていたが、やらずに日曜夜に詫びストーリーあげる"],
+      ["2026/1/22","5","自","TikTok","ペヤチャレ","×","ロックマンX1、X2（110分以内にクリア）","3:43",7204,"当日に配信予定日を1/21から1/22に変更。最後の獄激辛ペヤング"],
+      ["2026/1/27","6","自","TikTok","ペタマックス完食チャレンジ","◯","ターミネーター2","2:46",5302,"ゲスト馬場さん。事務所から配信"],
+      ["2026/1/29","7","自","TikTok","ゲーム配信","-","ソニック・ザ・ヘッジホッグ2","1:58",5007,"水ダウの10m飛び込みの話をしたらTikTokに心配されて配信強制終了させられる"],
+      ["2026/2/6","8","自","TikTok","ゲーム配信","-","ソニック・ザ・ヘッジホッグ2","3:13",2970,"ソニッククリア"],
+      ["2026/2/8","9","自","TikTok","18禁やきそばチャレ","×","ロックマンX3（68分以内にクリア）","2:12",3046,"2/9未明枠と合算。辛すぎてTikTok警告・早期終了"],
+      ["2026/2/12","10","自","TikTok","ゲーム配信","-","ターミネーター2","2:25",9768,"ゲスト馬場さん。事務所から配信"],
+      ["2026/2/14","11","自","TikTok","英語禁止コーラチャレンジ","◯","ロックマンX1.2.3（ゲップ回数に応じてリセット）","4:07",2462,"途中で英語言うごとに飲むコーラ量を調節してクリア"],
+      ["2026/2/19","12","自","TikTok","ゲーム配信","-","ロックマンX2","5:39",6901,"新発見されたバグ技をやってみる配信"],
+      ["2026/2/21","13","自","TikTok","ペヤチャレ","×","ロックマンX3","3:02",3138,"獄ペヤソースチャーハンチャレンジ"],
+      ["2026/2/26","14","自","TikTok","ゲーム配信","-","ロックマン9（ブルースでプレイ）","3:32",2635,"松茸ペヤングを食す"],
+      ["2026/2/27","15","自","TikTok","ペヤチャレ","◯","ロックマン8（1時間23分以内にクリア）","2:59",6919,"1時間22分31秒でクリア。"],
+      ["2026/3/1","16","自","TikTok","ゲーム配信","-","バトルアンドチェイス、ロックマン9、バイオハザードレクイエム","2:59",6893,""],
+      ["2026/3/5","17","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","3:24",284,"激辛とノーマルのハーフアンドハーフのペヤングを食べる"],
+      ["2026/3/6","18","自","TikTok","特別配信","-","カプコン生配信をリスナーと一緒に見る配信","0:45",123,""],
+      ["2026/3/11","19","自","TikTok","ペヤチャレ","×","バトルアンドチェイス（40分以内にクリア）","3:31",16400,"氷がなくジュポジュポタイムできず。終盤、金子さんが泊まりにくる。3/7の配信予定を直前に取りやめ"],
+      ["2026/3/13","20","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","1:44",1047,"ビビったら苦茶"],
+      ["2026/3/14","21","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","2:57",7610,"ペヤチャレ予定を中止してバイオ。ビビったら苦茶"],
+      ["2026/3/20","22","自","TikTok","ペヤチャレ","×","ロックマンX2（50分以内にクリア）","3:01",2237,"57分くらいかかってようやくクリア"],
+      ["2026/3/21","23","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","3:20",7112,"ビビったら苦茶"],
+      ["2026/3/22","24","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","3:07",1243,"ビビったら苦茶"],
+      ["2026/3/26","25","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","3:44",1306,"ビビったら苦茶"],
+      ["2026/4/2","26","自","TikTok","ペヤチャレ","◯","ロックマン4（100分以内にクリア）","2:57",1689,"配信日を当日に変更するのを3回連続やったのちの配信。金子さんとバトルして負ける"],
+      ["2026/4/5","27","自","TikTok","ペヤチャレ","◯","ロックマン5（1時間20分以内にクリア）","3:11",1076,"0.5秒残しでクリア"],
+      ["2026/4/9","28","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","3:30",8480,"ビビったら苦茶"],
+      ["2026/4/11","29","自","TikTok","ペヤチャレ","×","流星のロックマンペガサス（24時間以内クリア）","25:52",27200,"24時間配信。1時間ほど気絶とお爺さんを探すのに5時間かかりペヤチャレ失敗"],
+      ["2026/4/15","30","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","2:42",1823,"ビビったら苦茶"],
+      ["2026/4/16","31","自","TikTok","ゲーム配信","-","バイオハザードレクイエム","3:56",15900,"ビビったら苦茶。クリア後にDAIさんとX2のタイムアタックバトル"],
+      ["2026/4/17","32","自","TikTok","ペヤチャレ","×","ロックマン7（50分以内にクリア）","1:33",3327,"酔った流れで急遽配信。ロック、イケボさん、後輩さんの三人で獄激辛を食べる"],
+      ["2026/4/20","33","自","TikTok","ゲーム配信","-","ロックマンゼロ","3:58",6896,""],
+      ["2026/4/23","34","自","TikTok","ゲーム配信","-","ロックマンゼクス","3:10",4516,""],
+      ["2026/4/25","35","自","TikTok","雑談配信","-","-","2:23",834,"インターネット契約ミスでWi-Fi使えず"],
+      ["2026/4/26","36","自","TikTok","雑談配信","-","-","2:43",422,"Wi-Fi使えず"],
+      ["2026/4/27","37","自","TikTok","雑談配信","-","-","0:46",78,"Wi-Fi使えず"],
+      ["2026/4/30","38","自","TikTok","雑談配信","-","-","3:04",5996,"Wi-Fi使えず"],
+      ["2026/5/1","39","自","TikTok","雑談配信","-","-","3:02",1488,"Wi-Fi復活。カレーペヤングを食べる"],
+      ["2026/5/3","40","自","TikTok","ペヤチャレ","×","ロックマン6（英語禁止で120分以内にクリア）","2:46",859,"クリアならず"],
+      ["2026/5/7","41","自","TikTok","ゲーム配信","-","ロックマンゼクス","4:14",11900,"前日に配信予定日を5/6から5/7に変更"],
+      ["2026/5/8","42","自","TikTok","ペヤチャレ","×","ファイナルファイト2","3:50",11100,"クリアならずもスーパーセーブを駆使して再プレイしてクリア"],
+      ["2026/5/9","43","自","TikTok","ゲーム配信","-","ジョジョの奇妙な冒険 黄金の旋風","3:32",667,""],
+      ["2026/5/14","44","自","TikTok","ゲーム配信","-","ロックマンDASH","4:04",1138,"魔神さんがペヤングをリアルデリバリーする"],
+      ["2026/5/15","45","自","TikTok","ペヤチャレ","×","ロックマンX（画面半分隠して100分以内にクリア）","3:07",5267,"クリア出来なかったのをリスナーのせいにする"],
+      ["2026/5/16","46","自","TikTok","ゲーム配信","-","ロックマンDASH","3:08",7609,""],
+      ["2026/5/18","47","自","TikTok","ゲーム配信","-","ロックマンDASH","3:18",3293,""],
+      ["2026/5/21","48","自","TikTok","ゲーム配信","-","ロックマンDASH、メタルスラッグXX","3:10",1713,"ポリスが来てトーンダウン"],
+      ["2026/5/22","49","自","TikTok","ペヤチャレ","◯","ロックマンX（60分以内にクリア）","12:09",1077,"7秒残しでクリア"],
+      ["2026/5/24","50","自","TikTok","ヘルメット作成配信","-","-","3:00",5820,"株主総会に向け新ヘルメット作りつつ雑談配信"],
+      ["2026/5/30","51","自","TikTok","ペヤチャレ","◯","流星のロックマン2（24時間以内にクリア）","25:14",7032,"約30分残してクリア"],
+      ["2026/6/3","52","自","TikTok","徒歩企画振り返り配信","-","-","1:46",1187,"ホテルから配信"],
+      ["2026/6/5","53","自","TikTok","徒歩企画振り返り配信","-","-","0:42",25200,"ホテルから配信"],
+      ["2026/6/11","54","自","TikTok","ヘルメット作成配信","-","-","2:39",106700,"ほぼ雑談配信"],
+      ["2026/6/13","55","自","TikTok","ペヤチャレ","×","ロックマン2（50分以内にクリア）","2:10",14900,"中ボスでクラッシュマンの武器パワーが尽きて6分ほどタイムロス"],
+      ["2026/6/17","56","自","TikTok","株主総会前配信","-","-","0:43",64,""],
+      ["2026/6/19","57","自","TikTok","株主総会報告配信","-","-","2:36",3741,"総会で質問できず"],
+      ["2026/6/20","58","自","TikTok","ペヤチャレ","×","ロックマンワールド2（35分以内にクリア）","1:36",213,"45分でもクリアできず"],
+      ["2026/6/24","59","自","TikTok","ゲーム配信","-","トロンにコブン","4:18",1568,""],
+      ["2026/6/26","60","自","TikTok","CAPCOM SPOT Light視聴配信","-","-","1:17",24,""],
+      ["2026/6/26","61","自","TikTok","ペヤチャレ","×","ロックマン10（55分以内にクリア）","2:58",14400,"山梨で震度6弱。緊急地震速報の音のせいにしてクリアできず"],
+      ["2026/6/28","62","自","TikTok","ゲーム配信","-","トロンにコブン","2:59",1350,""],
+      ["2026/6/29","63","自","TikTok","ゲーム配信","-","ロックマンズサッカー","1:23",75,""],
+      ["2026/7/2","64","自","TikTok","ゲーム配信","-","ロックマン7","1:37",181,"再起動分合算"],
+      ["2026/7/4","65","自","TikTok","ペヤチャレ","×","ロックマン8（英語禁止で120分以内にクリア）","2:34",1544,""],
+      ["2026/7/10","66","自","TikTok","ペヤチャレ","×","ロックマンワールド3（120分以内にクリア）","2:49",7103,"再起動分合算"],
+      ["2026/7/17","67","自","TikTok","ゲーム配信","-","ロックマンワールド3","3:22",643,"前回クリアできなかったので続き"],
+      ["2026/7/18","68","自","TikTok","ペヤチャレ","×","流星のロックマン3（24時間以内にクリア）","27:22",8038,"30時間弱配信。54分間気絶"],
+      ["2026/7/20","69","自","TikTok","ゲーム配信","-","ロックマン7","2:25",911,""],
+      ["2026/7/23","70","自","TikTok","ゲーム配信","-","ロックマンX3","1:54",1315,""],
+      ["2026/7/24","71","自","TikTok","ペヤチャレ","◯","ロックマンX2","3:04",2612,"DAIさんとコラボで5分のハンデをもらい勝利"],
+      ["2026/7/26","72","自","TikTok","ペヤチャレ","×","ロックマンX6（69分以内にクリア）","4:32",646,"ペヤチャレ失敗"],
+      ["2026/7/30","73","自","TikTok","ゲーム配信","-","ロックマン&フォルテ","4:36",404,"初めて1回の配信でクリア（約4時間）"],
+      ["2026/7/31","74","自","TikTok","ペヤチャレ","×","ロックマンワールド（45分以内にクリア）","3:48",1616,"4時間近くかかってクリア"],
+      ["2026/8/1","75","自","TikTok","ゲーム配信","-","ヒューマンフォールフラット（50時間ぶっ通し配信）","51:20",12677,"5枠合算。コーカーンさんと50時間ぶっ通し"],
+      ["2026/8/5","76","自","TikTok","ゲーム配信","-","ロックマン9、ロックマンX8","2:40",245,""],
+      ["2026/8/6","77","自","TikTok","ゲーム配信","-","ロックマンX8","2:24",3430,""],
+      ["2026/8/8","78","自","TikTok","ペヤチャレ","×","ロックマンゼロ4（100分以内にクリア）","3:37",1570,""],
+      ["2026/8/10","79","自","TikTok","ゲーム配信","-","ロックマンX5","3:48",1009,""],
+      ["2026/8/13","80","自","TikTok","雑談配信","-","-","2:48",157,""],
+      ["2026/8/16","81","自","TikTok","ペヤチャレ","×","ロックマンX（英語禁止）","2:54",2205,"終盤のギフト妨害によりクリアならず"],
+      ["2026/8/17","82","自","TikTok","ゲーム配信","-","ヒューマンフォールフラット","8:56",2189,""],
+      ["2026/8/18","83","自","TikTok","ゲーム配信","-","くにおたちの挽歌","2:29",3957,""],
+      ["2026/8/19","84","自","TikTok","ゲーム配信","-","ロックマンZXA","4:16",1590,""],
+      ["2026/8/22","85","自","TikTok","ペヤチャレ","◯","クロックタワー2（24時間以内にジェニファーのエンディング全パターンクリア）","24:35",6201,"2枠合算"],
+      ["2026/8/25","-","他","YouTube","ゲーム配信（罰ゲームあり）","◯","桃太郎電鉄（24時間配信）","0:00",0,""],
+      ["2026/8/28","86","自","TikTok","ペヤチャレ","×","ロックマンX4（53分以内にクリア）","2:58",1081,""],
+      ["2026/8/31","87","自","TikTok","ゲーム配信","-","ロックマンZXA","3:18",5090,""],
+      ["2026/9/1","88","自","TikTok","ゲーム配信","-","くにおたちの挽歌","2:56",13900,"終電までにクリア達成"],
+      ["2026/9/2","89","自","TikTok","ゲーム配信","-","ロックマンZXA","4:01",2209,""],
+      ["2026/9/4","90","自","TikTok","ペヤチャレ","×","ロックマン11（95分以内にクリア）","2:36",669,"再起動分合算"],
+      ["2026/9/7","-","他","TikTok","徒歩配信（新宿〜熱海）","-","","0:00",0,"馬場さんの100キロ徒歩配信の付き添い"],
+      ["2026/9/9","91","自","TikTok","ゲーム配信","-","ロックマン","3:21",551,"24時間チャレンジ練習。任天堂ダイレクトも視聴"],
+      ["2026/9/10","92a","自","TikTok","ゲーム配信","-","ロックマン3","4:01",11100,"24時間チャレンジ練習"],
+      ["2026/9/12","92b","自","TikTok","ペヤチャレ","◯","ロックマン、ロックマンX全タイトル24時間以内クリア","27:33",142600,"30分ほど余裕をもってクリア"],
+      ["2026/9/14","93","自","TikTok","雑談配信","-","-","1:14",115,"寝坊したらしい"],
+      ["2026/9/16","94","自","TikTok","雑談配信","-","-","2:14",874,"リスナーとカプコン配信視聴。鬼武者少し"],
+      ["2026/9/23","95","自","TikTok","ゲーム配信","-","ロックマンX6、X8","3:42",5274,"X6、X8のタイム計測"],
+      ["2026/9/25","96","自","TikTok","ペヤチャレ","×","ロックマンX4(ストックチャージ 60分以内にクリア)","3:05",2244,""],
+      ["2026/9/27","97","自","TikTok","ゲーム配信","-","ロックマンX アニバーサリーコレクション Xチャレンジvol2","3:08",3200,""],
+      ["2026/9/28","98","自","TikTok","ゲーム配信","-","Megaman X Regenesis（ファンゲーム）","3:24",2430,""],
+      ["2026/10/2","99","自","TikTok","ゲーム配信","-","Megaman X Regenesis（ファンゲーム）","3:07",400,""],
+      ["2026/10/8","100","自","TikTok","ゲーム配信","-","Megaman X Regenesis（ファンゲーム）","2:58",10800,""],
+      ["2026/10/9","101","自","TikTok","ペヤチャレ","×","ロックマン5（70分以内にクリア）","2:47",229,"放送禁止用語。てるさん登場。川本さんに単独ライブ直談判"],
+      ["2026/10/11","102","自","TikTok","ゲーム配信","-","モンスターハンターワイルズ","3:22",10400,"差し入れのペヤングを食べる"],
+      ["2026/10/12","103","自","TikTok","ゲーム配信","-","ロックマン5","2:00",4919,"巻き戻しなど駆使して練習"],
+      ["2026/10/16","104","自","TikTok","ペヤチャレ","◯","ロックマンX6（65分以内にクリア）","1:56",401,"63分でクリア"],
+      ["2026/10/19","105","自","TikTok","ペヤチャレ","×","ロックマンX3 any%（65分以内にクリア）","2:04",832,""],
+      ["2026/10/22","106","自","TikTok","雑談配信","-","-","2:13",116,"僕ジンさん差し入れの寿司を食べながら配信"],
+      ["2026/10/24","107","自","TikTok","ペヤチャレ","×","ドラえもん（24時間以内にクリア）","25:07",19500,"途中30分気絶。ボーナスステージでゲームオーバー"],
+      ["2026/10/28","108","自","TikTok","ゲーム配信","-","ドラえもん","1:13",1110,"スーパーセーブでクリア。翌朝6時起きのため早めに終了"],
+      ["2026/10/29","109","自","TikTok","ゲーム配信","-","ワンダと巨像","5:45",1395,"コーカーンさんとプレイ。残り5体で終了"],
+      ["2026/10/30","110","自","TikTok","ペヤチャレ","×","ロックマンX3 any%（60分以内にクリア）","2:55",1054,"前回と全く同じミスで失敗。90分超でクリア"],
+      ["2026/11/4","111","自","TikTok","ゲーム配信","-","ロックマン11 Dr.ライトシミュレーション","1:56",524,"かなりコメント読みをした配信"],
+      ["2026/11/6","112","自","TikTok","ペヤチャレ","×","ロックマン5（65分以内にクリア）","2:50",1001,"大幅にオーバーして失敗"],
+      ["2026/11/8","113","自","TikTok","ゲーム配信","-","ロックマン&フォルテ","2:03",1073,"翌年1-3月で主催ライブ構想を発表"],
+      ["2026/11/9","114","自","TikTok","ゲーム配信","-","ロックマン&フォルテ","1:47",170,""],
+      ["2026/11/13","115","自","TikTok","ペヤチャレ","×","ロックマンX2（英語禁止、75分以内にクリア）","3:47",2542,""],
+      ["2026/11/16","116","自","TikTok","雑談配信","-","-","2:03",4346,"2枠合算"],
+      ["2026/11/17","117","自","TikTok","ゲーム配信","-","がんばれゴエモン きらきら道中～僕がダンサーになった理由～","2:58",1109,"馬場さんとゴエモン配信"],
+      ["2026/11/21","118a","自","TikTok","雑談配信","-","-","2:44",2174,""],
+      ["2026/11/23","118b","他","YouTube","大喜利配信","-","","0:00",0,"木谷さんと27時間大喜利企画の深夜部門"],
+      ["2026/11/26","119","自","TikTok","雑談配信","-","-","1:58",341,"PCの故障により雑談配信"],
+      ["2026/11/28","120","自","TikTok","ペヤチャレ","×","風来のシレン（24時間以内に30階クリア）","25:37",11500,"事務所から配信。日曜に30-40分気絶"],
+      ["2026/12/4","121","自","TikTok","雑談配信","-","-","2:28",52100,"PC修理に出したが故障なし"],
+      ["2026/12/6","122","自","TikTok","雑談配信","-","-","2:23",1403,""],
+      ["2026/12/8","123","自","TikTok","ゲーム配信","-","がんばれゴエモン きらきら道中～僕がダンサーになった理由～","4:39",1422,"事務所から馬場さんとゲーム配信"],
+      ["2026/12/10","124","自","TikTok","ゲーム配信","-","ロックマンX コマンドミッション","3:47",1013,"PCが修理から戻ってくる"],
+      ["2026/12/14","125","自","TikTok","ペヤチャレ","×","ロックマン7（50分以内にクリア）","1:44",7301,"前日にドタキャン。50分18秒で失敗"],
+      ["2026/12/15","126","自","TikTok","雑談配信","-","-","1:53",473,"告知遅延・馬場さん不在で謝罪雑談"],
+      ["2026/12/16","127","自","TikTok","ゲーム配信","-","ロックマン11","3:26",4674,""]
+    ];
+
+    function parseHours(dur) {
+      const [h, m] = dur.split(":").map(Number);
+      return (h || 0) + (m || 0) / 60;
+    }
+    function isChallenge(content) {
+      return /ペヤ|ブルダック|18禁|コーラ|ペタマックス/.test(content);
+    }
+    function classify(row) {
+      const content = row[4];
+      const hours = parseHours(row[7]);
+      if (hours >= 12) return "長時間配信";
+      if (isChallenge(content)) return "チャレンジ系";
+      if (content === "ゲーム配信") return "ゲーム配信";
+      if (content === "雑談配信") return "雑談配信";
+      return "その他";
+    }
+    function normalizeGames(gameText) {
+      if (!gameText || gameText === "-") return [];
+      const cleaned = gameText.replace(/（.*?）|\(.*?\)/g, "").trim();
+      return cleaned.split(/[、,]/).map(s => s.trim()).filter(Boolean);
+    }
+
+    const ownRows = rawRows.filter(r => r[2] === "自");
+    const extRows = rawRows.filter(r => r[2] === "他");
+    const longRows = ownRows.filter(r => parseHours(r[7]) >= 12);
+
+    const totalLikes = ownRows.reduce((s, r) => s + Number(r[8] || 0), 0);
+    const avgLikes = Math.round(totalLikes / ownRows.length);
+    const winCount = ownRows.filter(r => r[5] === "◯").length;
+    const loseCount = ownRows.filter(r => r[5] === "×").length;
+    const winRate = ((winCount / (winCount + loseCount)) * 100).toFixed(1);
+
+    document.getElementById("kpi-grid").innerHTML = `
+      <div class="card"><div class="kpi-label">総配信回数（自）</div><div class="kpi-value">${ownRows.length}回</div><div class="kpi-sub">合算後カウント</div></div>
+      <div class="card"><div class="kpi-label">長時間配信（12h+）</div><div class="kpi-value">${longRows.length}回</div><div class="kpi-sub">耐久・ぶっ通し枠</div></div>
+      <div class="card"><div class="kpi-label">累計いいね数</div><div class="kpi-value">${totalLikes.toLocaleString()}</div><div class="kpi-sub">平均 ${avgLikes.toLocaleString()} / 回</div></div>
+      <div class="card"><div class="kpi-label">チャレンジ勝敗</div><div class="kpi-value">${winCount}勝 ${loseCount}敗</div><div class="kpi-sub">成功率 ${winRate}%</div></div>
+    `;
+
+    // 長時間配信一覧
+    document.getElementById("long-body").innerHTML = longRows.map(r => `
+      <tr>
+        <td>${r[0]}</td>
+        <td><span class="badge badge-long">${r[4]}</span></td>
+        <td>${r[5] === "◯" ? '<span class="badge badge-ok">◯</span>' : r[5] === "×" ? '<span class="badge badge-ng">×</span>' : '-'}</td>
+        <td class="wrap">${r[6] || r[4]}</td>
+        <td>${r[7]}</td>
+        <td>${Number(r[8]).toLocaleString()}</td>
+        <td class="wrap">${r[9]}</td>
+      </tr>
+    `).join("");
+
+    // 外部企画
+    document.getElementById("external-body").innerHTML = extRows.map(r => `
+      <tr>
+        <td>${r[0]}</td><td>${r[3]}</td><td class="wrap">${r[4]}</td>
+        <td>${r[5] === "◯" ? '<span class="badge badge-ok">◯</span>' : r[5]}</td>
+        <td class="wrap">${r[9]}</td>
+      </tr>
+    `).join("");
+
+    // やったゲーム一覧
+    const gameMap = new Map();
+    for (const r of ownRows) {
+      for (const g of normalizeGames(r[6])) {
+        const cur = gameMap.get(g) || { name: g, count: 0, likes: 0 };
+        cur.count += 1;
+        cur.likes += Number(r[8] || 0);
+        gameMap.set(g, cur);
+      }
+    }
+    const gameList = [...gameMap.values()].sort((a, b) => b.count - a.count || b.likes - a.likes);
+    function renderGames() {
+      const q = document.getElementById("gameSearch").value.trim().toLowerCase();
+      const items = gameList.filter(g => !q || g.name.toLowerCase().includes(q));
+      document.getElementById("game-grid").innerHTML = items.map(g => `
+        <div class="game-item">
+          <div>
+            <div class="game-name">${g.name}</div>
+            <div class="game-meta">合算いいね ${g.likes.toLocaleString()}</div>
+          </div>
+          <span class="badge badge-long">${g.count}回</span>
+        </div>
+      `).join("");
+    }
+    document.getElementById("gameSearch").addEventListener("input", renderGames);
+    renderGames();
+
+    // 全配信一覧
+    function renderArchive() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const filtered = ownRows.filter(r => {
+        const c = classify(r);
+        const matchCat = cat === "all" || c === cat;
+        const matchQ = !q || [r[0], c, r[4], r[6], r[9]].join(" ").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById("archive-body").innerHTML = filtered.map(r => {
+        const c = classify(r);
+        return `
+          <tr>
+            <td>${r[0]}</td>
+            <td>${c === "長時間配信" ? '<span class="badge badge-long">長時間配信</span>' : c}</td>
+            <td>${r[4]}</td>
+            <td>${r[5] === "◯" ? '<span class="badge badge-ok">◯</span>' : r[5] === "×" ? '<span class="badge badge-ng">×</span>' : '-'}</td>
+            <td class="wrap">${r[6]}</td>
+            <td>${Number(r[8]).toLocaleString()}</td>
+            <td>${r[7]}</td>
+            <td class="wrap">${r[9]}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+    document.getElementById("searchInput").addEventListener("input", renderArchive);
+    document.getElementById("categoryFilter").addEventListener("change", renderArchive);
+    renderArchive();
+
+    // グラフ描画（Chart.jsが読めなくてもページ全体は壊れない）
+    if (window.Chart) {
+      const months = Array.from({ length: 12 }, (_, i) => `${i + 1}月`);
+      const mCount = Array(12).fill(0);
+      const mLikes = Array(12).fill(0);
+      const catMap = { "長時間配信": 0, "チャレンジ系": 0, "ゲーム配信": 0, "雑談配信": 0, "その他": 0 };
+
+      for (const r of ownRows) {
+        const m = Number(r[0].split("/")[1]) - 1;
+        if (m >= 0 && m < 12) {
+          mCount[m] += 1;
+          mLikes[m] += Number(r[8] || 0);
+        }
+        catMap[classify(r)] += 1;
+      }
+
+      const opts = {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#cbd5e1" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "#334155" } }
+        }
+      };
+
+      new Chart(document.getElementById("monthCountChart"), {
+        type: "bar",
+        data: { labels: months, datasets: [{ label: "配信回数", data: mCount, backgroundColor: "#38bdf8", borderRadius: 6 }] },
+        options: opts
+      });
+      new Chart(document.getElementById("monthLikeChart"), {
+        type: "line",
+        data: { labels: months, datasets: [{ label: "いいね数", data: mLikes, borderColor: "#f43f5e", backgroundColor: "rgba(244,63,94,0.18)", fill: true, tension: 0.3 }] },
+        options: opts
+      });
+      new Chart(document.getElementById("categoryChart"), {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(catMap),
+          datasets: [{ data: Object.values(catMap), backgroundColor: ["#fbbf24", "#f43f5e", "#38bdf8", "#a78bfa", "#64748b"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1" } } } }
+      });
+      new Chart(document.getElementById("challengeChart"), {
+        type: "doughnut",
+        data: { labels: ["成功 (◯)", "失敗 (×)"], datasets: [{ data: [winCount, loseCount], backgroundColor: ["#22c55e", "#f43f5e"] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#cbd5e1" } } } }
+      });
+    }
+  </script>
+</body>
+</html>
